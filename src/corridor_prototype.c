@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "bitmap_font.h"
 
 #define W 1280
 #define H 720
@@ -142,6 +143,10 @@ int main(int argc,char **argv) {
             SDL_SetRenderDrawColor(ren,170,160,140,255);SDL_RenderDrawRect(ren,&note);
             SDL_Rect l1={430,290,390,4},l2={430,325,300,4},l3={430,360,340,4},l4={430,395,220,4};
             SDL_SetRenderDrawColor(ren,180,175,160,255);SDL_RenderFillRect(ren,&l1);SDL_RenderFillRect(ren,&l2);SDL_RenderFillRect(ren,&l3);SDL_RenderFillRect(ren,&l4);
+            SDL_SetRenderDrawColor(ren,205,190,165,255);
+            bitmap_text(ren,430,270,2,"FLOOR 13 - NOTE");
+            bitmap_text(ren,430,430,2,"DO NOT USE THE ELEVATOR");
+            bitmap_text(ren,430,458,2,"IT NEVER STOPS AT 13");
         }
         SDL_RenderPresent(ren);
         if(dt<0.016f)SDL_Delay(1);
