@@ -51,6 +51,9 @@ static bool watcher_visible = false;
 static bool chase_active = false;
 static Uint32 chase_until = 0;
 static Uint32 chase_last_pulse = 0;
+/* Stage 14: timed corridor blackout after closing the maintenance room. */
+static bool blackout_active = false;
+static Uint32 blackout_until = 0;
 
 static void rect(SDL_Renderer *r, int x, int y, int w, int h, int sx, int sy) {
     SDL_Rect q={x+sx,y+sy,w,h}; SDL_RenderFillRect(r,&q);
@@ -124,7 +127,7 @@ int main(int argc,char **argv) {
                     case SDLK_f:flashlight=!flashlight;trigger_sound(720,65);break;
                     case SDLK_e:if(forward>0.35f){door_open=!door_open;trigger_sound(door_open?160:110,220);if(!door_open){scare_active=true;scare_until=SDL_GetTicks()+450;}}break;
                     case SDLK_n:if(forward>0.55f)show_note=!show_note;break;
-                    case SDLK_q:if(forward>0.45f&&(player_x>0.65f||player_x<-0.65f)){maintenance_room_open=!maintenance_room_open;show_note=false;trigger_sound(maintenance_room_open?180:120,180);}break;
+                    case SDLK_q:if(forward>0.45f&&(player_x>0.65f||player_x<-0.65f)){bool was_open=maintenance_room_open;maintenance_room_open=!maintenance_room_open;show_note=false;trigger_sound(maintenance_room_open?180:120,180);if(was_open){blackout_active=true;blackout_until=SDL_GetTicks()+6500;trigger_sound(42,500);}}break;
                 }
             }
             if(e.type==SDL_CONTROLLERBUTTONDOWN){
@@ -133,7 +136,7 @@ int main(int argc,char **argv) {
                 if(e.cbutton.button==SDL_CONTROLLER_BUTTON_X){flashlight=!flashlight;trigger_sound(720,65);}
                 if(e.cbutton.button==SDL_CONTROLLER_BUTTON_A&&forward>0.35f){door_open=!door_open;trigger_sound(door_open?160:110,220);if(!door_open){scare_active=true;scare_until=SDL_GetTicks()+450;}}
                 if(e.cbutton.button==SDL_CONTROLLER_BUTTON_Y&&forward>0.55f)show_note=!show_note;
-                if(e.cbutton.button==SDL_CONTROLLER_BUTTON_DPAD_RIGHT&&forward>0.45f&&(player_x>0.65f||player_x<-0.65f)){maintenance_room_open=!maintenance_room_open;show_note=false;trigger_sound(maintenance_room_open?180:120,180);}
+                if(e.cbutton.button==SDL_CONTROLLER_BUTTON_DPAD_RIGHT&&forward>0.45f&&(player_x>0.65f||player_x<-0.65f)){bool was_open=maintenance_room_open;maintenance_room_open=!maintenance_room_open;show_note=false;trigger_sound(maintenance_room_open?180:120,180);if(was_open){blackout_active=true;blackout_until=SDL_GetTicks()+6500;trigger_sound(42,500);}}
             }
         }
         Uint32 now=SDL_GetTicks(); float dt=(float)(now-last)/1000.0f; last=now;
@@ -252,6 +255,21 @@ int main(int argc,char **argv) {
             SDL_Rect shelf1={190,230,240,10},shelf2={190,340,240,10},shelf3={190,450,240,10}; SDL_RenderFillRect(ren,&shelf1);SDL_RenderFillRect(ren,&shelf2);SDL_RenderFillRect(ren,&shelf3);
             SDL_SetRenderDrawColor(ren,48,42,40,255); SDL_Rect table={610,360,360,24};SDL_RenderFillRect(ren,&table);SDL_Rect leg1={630,384,14,130},leg2={936,384,14,130};SDL_RenderFillRect(ren,&leg1);SDL_RenderFillRect(ren,&leg2);
             SDL_SetRenderDrawColor(ren,175,155,125,255); bitmap_text(ren,500,125,4,"MAINTENANCE ROOM"); bitmap_text(ren,500,570,3,"Q TO CLOSE");
+        }
+        /* Stage 14: timed blackout; flashlight beam becomes the only visual guide. */
+        if(blackout_active){
+            if(now>=blackout_until)blackout_active=false;
+            else {
+                SDL_SetRenderDrawColor(ren,0,0,0,220);SDL_Rect darkness={0,0,W,H};SDL_RenderFillRect(ren,&darkness);
+                if(flashlight){
+                    int beam_x=640+sx/2, beam_y=360+sy/2;
+                    SDL_SetRenderDrawColor(ren,105,92,70,35);SDL_Rect beam_wide={beam_x-230,beam_y-220,460,560};SDL_RenderFillRect(ren,&beam_wide);
+                    SDL_SetRenderDrawColor(ren,145,130,100,45);SDL_Rect beam_mid={beam_x-130,beam_y-130,260,380};SDL_RenderFillRect(ren,&beam_mid);
+                    SDL_SetRenderDrawColor(ren,190,175,145,60);SDL_Rect beam_core={beam_x-65,beam_y-75,130,230};SDL_RenderFillRect(ren,&beam_core);
+                }
+                if((now/250)%4==0){SDL_SetRenderDrawColor(ren,90,0,0,28);SDL_Rect flicker={0,0,W,H};SDL_RenderFillRect(ren,&flicker);}
+                SDL_SetRenderDrawColor(ren,165,145,120,255);bitmap_text(ren,475,90,3,"POWER FAILURE");
+            }
         }
         /* Minimal stamina HUD: framed bar and fill, visible without extra font glyphs. */
         SDL_SetRenderDrawColor(ren,35,30,32,255); SDL_Rect stamina_frame={48,52,206,22}; SDL_RenderFillRect(ren,&stamina_frame);
