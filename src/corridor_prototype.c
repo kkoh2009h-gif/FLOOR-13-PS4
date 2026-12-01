@@ -87,7 +87,7 @@ int main(int argc,char **argv) {
         const Uint8 *keys=SDL_GetKeyboardState(NULL);
         float moveX=0,moveY=0,look=0;
         if(keys[SDL_SCANCODE_A]||keys[SDL_SCANCODE_LEFT])moveX-=1;
-        if(keys[SDL_SCANCODE_D]||keys[SDL_SCancode_RIGHT])moveX+=1;
+        if(keys[SDL_SCANCODE_D]||keys[SDL_SCANCODE_RIGHT])moveX+=1;
         if(keys[SDL_SCANCODE_W]||keys[SDL_SCANCODE_UP])moveY+=1;
         if(keys[SDL_SCANCODE_S]||keys[SDL_SCANCODE_DOWN])moveY-=1;
         if(pad){
