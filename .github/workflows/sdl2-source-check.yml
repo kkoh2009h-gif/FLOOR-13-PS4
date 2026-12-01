@@ -1,0 +1,23 @@
+name: SDL2 Prototype Compile Check
+
+on:
+  push:
+    paths:
+      - "src/**"
+      - ".github/workflows/sdl2-source-check.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - ".github/workflows/sdl2-source-check.yml"
+  workflow_dispatch:
+
+jobs:
+  compile-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install SDL2 headers
+        run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
+      - name: Compile source (smoke check)
+        run: gcc -Wall -Wextra -Wno-unused-parameter -c src/corridor_prototype.c $(sdl2-config --cflags) -o /tmp/floor13-prototype.o
