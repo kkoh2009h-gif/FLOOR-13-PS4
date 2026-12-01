@@ -18,4 +18,6 @@
 
 Keyboard Enter or Space starts from the title screen.
 
+Closing the maintenance room after entering it triggers the Stage 14 blackout for several seconds; keep the flashlight on to see the corridor.
+
 Controls reflect the current prototype source and remain untested on PS4 hardware.
