@@ -275,8 +275,7 @@ int main(int argc,char **argv) {
             }
         }
         /* Stage 15: the false exit appears when the blackout ends. */
-        if(blackout_active&&now>=blackout_until){
-            blackout_active=false;
+        if(!blackout_active&&blackout_until>0&&now>=blackout_until&&!false_door_active&&false_door_until==0){
             false_door_active=true;
             false_door_until=now+12000;
             trigger_sound(330,160);
