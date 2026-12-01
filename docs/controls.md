@@ -13,7 +13,7 @@
 | Controller A | Start from title / interact with door when close |
 | F / controller X | Toggle flashlight (repels the Watcher) |
 | N / controller Y | Show/hide clue note (when close enough) |
-| Q near corridor side / controller D-pad Right | Open/close maintenance room (when near side wall and forward enough) |
+| Q near corridor side / controller D-pad Right | Open/close maintenance room (when near side wall and forward enough); use it as an escape during the chase |
 | Escape / controller B | Exit |
 
 Keyboard Enter or Space starts from the title screen.
