@@ -39,6 +39,9 @@ static float player_x = 0.0f, forward = 0.0f, look_y = 0.0f;
 static bool scare_active = false;
 static Uint32 scare_until = 0;
 static float step_accumulator = 0.0f;
+static bool title_screen = true, elevator_event_done = false;
+static Uint32 elevator_event_until = 0;
+static int event_shake = 0;
 
 static void rect(SDL_Renderer *r, int x, int y, int w, int h, int sx, int sy) {
     SDL_Rect q={x+sx,y+sy,w,h}; SDL_RenderFillRect(r,&q);
@@ -76,6 +79,17 @@ static void draw_corridor(SDL_Renderer *r, int sx, int sy, float f) {
         SDL_SetRenderDrawColor(r,100,0,0,55); rect(r,0,0,W,H,0,0);
     } else scare_active=false;
 }
+static void draw_title(SDL_Renderer *r) {
+    SDL_SetRenderDrawColor(r,0,0,0,255); SDL_RenderClear(r);
+    SDL_SetRenderDrawColor(r,38,34,40,255); SDL_Rect panel={220,130,840,460}; SDL_RenderFillRect(r,&panel);
+    SDL_SetRenderDrawColor(r,100,88,82,255); SDL_RenderDrawRect(r,&panel);
+    SDL_SetRenderDrawColor(r,210,195,175,255);
+    bitmap_text(r,390,220,6,"FLOOR 13");
+    bitmap_text(r,400,330,3,"THE FLOOR THAT DOES NOT EXIST");
+    bitmap_text(r,420,435,3,"PRESS A TO BEGIN");
+    SDL_SetRenderDrawColor(r,90,0,0,255); SDL_Rect glow={615,165,50,8}; SDL_RenderFillRect(r,&glow);
+}
+
 int main(int argc,char **argv) {
     (void)argc;(void)argv;
     if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER|SDL_INIT_EVENTS)!=0){fprintf(stderr,"SDL init failed: %s\n",SDL_GetError());return 1;}
@@ -105,12 +119,14 @@ int main(int argc,char **argv) {
             }
             if(e.type==SDL_CONTROLLERBUTTONDOWN){
                 if(e.cbutton.button==SDL_CONTROLLER_BUTTON_B)running=false;
+                if(e.cbutton.button==SDL_CONTROLLER_BUTTON_A&&title_screen){title_screen=false;trigger_sound(260,100);}
                 if(e.cbutton.button==SDL_CONTROLLER_BUTTON_X){flashlight=!flashlight;trigger_sound(720,65);}
                 if(e.cbutton.button==SDL_CONTROLLER_BUTTON_A&&forward>0.35f){door_open=!door_open;trigger_sound(door_open?160:110,220);if(!door_open){scare_active=true;scare_until=SDL_GetTicks()+450;}}
                 if(e.cbutton.button==SDL_CONTROLLER_BUTTON_Y&&forward>0.55f)show_note=!show_note;
             }
         }
         Uint32 now=SDL_GetTicks(); float dt=(float)(now-last)/1000.0f; last=now;
+        if(title_screen){draw_title(ren);SDL_RenderPresent(ren);SDL_Delay(8);continue;}
         if(dt>0.05f)dt=0.05f;
         const Uint8 *keys=SDL_GetKeyboardState(NULL);
         float moveX=0,moveY=0,look=0;
@@ -127,6 +143,16 @@ int main(int argc,char **argv) {
             if(abs(ry)>STICK_DEADZONE)look_y+=(float)ry/32767.0f*dt*90.0f;
         }
         player_x+=moveX*dt*1.5f; forward+=moveY*dt*0.8f;
+        if(forward>=0.88f&&!elevator_event_done){
+            elevator_event_done=true; elevator_event_until=now+1800; event_shake=18;
+            trigger_sound(52,650); scare_active=true; scare_until=now+1800;
+        }
+        if(elevator_event_done&&now<elevator_event_until){
+            if(event_shake>0)event_shake=(int)(18.0f*(float)(elevator_event_until-now)/1800.0f);
+            door_open=true;
+        } else if(elevator_event_done&&now>=elevator_event_until){
+            door_open=false; event_shake=0; forward=0.38f; elevator_event_done=false;
+        }
         if(moveX!=0.0f || moveY!=0.0f) {
             step_accumulator += dt;
             if(step_accumulator>0.42f){trigger_sound(95,45);step_accumulator=0.0f;}
@@ -136,6 +162,7 @@ int main(int argc,char **argv) {
         look_y+=look*dt*65.0f;
         if(look_y>40)look_y=40;if(look_y<-40)look_y=-40;
         int sx=(int)(player_x*140.0f),sy=(int)(look_y-player_x*18.0f);
+        if(event_shake>0){sx+=(now%2?event_shake:-event_shake);sy+=(now%3?event_shake/2:-event_shake/2);}
         draw_corridor(ren,sx,sy,forward);
         if(show_note){
             SDL_Rect note={390,245,500,215};
@@ -148,6 +175,7 @@ int main(int argc,char **argv) {
             bitmap_text(ren,430,430,2,"DO NOT USE THE ELEVATOR");
             bitmap_text(ren,430,458,2,"IT NEVER STOPS AT 13");
         }
+        if(elevator_event_until>now){SDL_SetRenderDrawColor(ren,120,0,0,90);SDL_Rect flash={0,0,W,H};SDL_RenderFillRect(ren,&flash);bitmap_text(ren,475,80,4,"DO NOT ENTER");}
         SDL_RenderPresent(ren);
         if(dt<0.016f)SDL_Delay(1);
     }
