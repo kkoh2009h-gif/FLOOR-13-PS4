@@ -54,6 +54,9 @@ static Uint32 chase_last_pulse = 0;
 /* Stage 14: timed corridor blackout after closing the maintenance room. */
 static bool blackout_active = false;
 static Uint32 blackout_until = 0;
+/* Stage 15: deceptive exit appears after blackout and vanishes when approached. */
+static bool false_door_active = false;
+static Uint32 false_door_until = 0;
 
 static void rect(SDL_Renderer *r, int x, int y, int w, int h, int sx, int sy) {
     SDL_Rect q={x+sx,y+sy,w,h}; SDL_RenderFillRect(r,&q);
@@ -270,6 +273,37 @@ int main(int argc,char **argv) {
                 if((now/250)%4==0){SDL_SetRenderDrawColor(ren,90,0,0,28);SDL_Rect flicker={0,0,W,H};SDL_RenderFillRect(ren,&flicker);}
                 SDL_SetRenderDrawColor(ren,165,145,120,255);bitmap_text(ren,475,90,3,"POWER FAILURE");
             }
+        }
+        /* Stage 15: the false exit appears when the blackout ends. */
+        if(blackout_active&&now>=blackout_until){
+            blackout_active=false;
+            false_door_active=true;
+            false_door_until=now+12000;
+            trigger_sound(330,160);
+        }
+        if(false_door_active){
+            if(now>=false_door_until){
+                false_door_active=false;
+            } else if(forward>=0.72f){
+                false_door_active=false;
+                forward=0.24f;
+                watcher_distance=0.48f;
+                scare_active=true;
+                scare_until=now+1400;
+                event_shake=14;
+                trigger_sound(46,700);
+            }
+        }
+        /* Stage 15: misleading door frame and exit sign in the corridor. */
+        if(false_door_active&&!maintenance_room_open){
+            int fd_scale=(int)(forward*50.0f);
+            SDL_Rect false_frame={340+sx/2-fd_scale,260+sy-fd_scale,190+fd_scale*2,300+fd_scale*2};
+            SDL_SetRenderDrawColor(ren,48,42,38,255);SDL_RenderFillRect(ren,&false_frame);
+            SDL_SetRenderDrawColor(ren,150,118,86,255);SDL_RenderDrawRect(ren,&false_frame);
+            SDL_Rect false_panel={false_frame.x+false_frame.w/5,false_frame.y+false_frame.h/8,false_frame.w*3/5,false_frame.h*3/4};
+            SDL_SetRenderDrawColor(ren,9,9,12,255);SDL_RenderFillRect(ren,&false_panel);
+            SDL_SetRenderDrawColor(ren,95,8,8,255);SDL_Rect exit_glow={false_frame.x+false_frame.w/4,false_frame.y-24,false_frame.w/2,12};SDL_RenderFillRect(ren,&exit_glow);
+            SDL_SetRenderDrawColor(ren,180,25,18,255);bitmap_text(ren,false_frame.x+false_frame.w/3,false_frame.y-44,2,"EXIT");
         }
         /* Minimal stamina HUD: framed bar and fill, visible without extra font glyphs. */
         SDL_SetRenderDrawColor(ren,35,30,32,255); SDL_Rect stamina_frame={48,52,206,22}; SDL_RenderFillRect(ren,&stamina_frame);
