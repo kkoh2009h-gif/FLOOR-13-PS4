@@ -1,20 +1,27 @@
-# FLOOR 13 — Corridor Prototype Source
+# FLOOR 13 — Corridor Prototype v2
 
-This commit adds the first SDL2 corridor prototype source file.
+This version upgrades the corridor mock-up from a static scene to a movement-responsive prototype.
 
-### Controls (keyboard)
-- WASD / arrow keys: movement illusion (corridor offset marker)
+## Controls
+- W / Up: move forward toward the hallway door
+- S / Down: move backward
+- A / Left and D / Right: move laterally
+- Right stick: camera look (horizontal/vertical)
 - F: flashlight toggle
-- E: door open/close
-- N: clue note overlay
+- E: door toggle (only when close enough)
+- N: inspect note (only when close enough)
 - Esc: quit
 
-### DualShock mapping (SDL GameController)
-- Left stick: movement input (prototype)
-- Cross (A): door toggle
-- Square (X): flashlight toggle
-- Triangle (Y): clue overlay
+## DualShock mapping
+- Left stick: move
+- Right stick: look
+- Cross (A): interact with door
+- Square (X): flashlight
+- Triangle (Y): clue/note overlay
 - Circle (B): exit
 
-### Status
-Source only. This is a simple SDL2 render prototype and is **not yet compiled or tested on PS4**. Rendering is 2D perspective mock-up; character movement, actual collision, text rendering, sound, and PS4 package metadata remain future tasks.
+## Prototype limitations
+Movement is represented by shifting the corridor drawing; it is not a true 3D camera or physics system. The note panel contains placeholder lines rather than readable text. The door interaction is distance-gated and a brief red overlay is used as a simple scare effect. No audio, enemy AI, assets, PS4 build, or PKG is included or verified.
+
+## Build status
+This is SDL2 source. The GitHub Actions workflow is a host-side compile check, not a PS4 build.
