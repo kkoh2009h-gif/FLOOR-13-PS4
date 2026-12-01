@@ -42,6 +42,7 @@ static float step_accumulator = 0.0f;
 static bool title_screen = true, elevator_event_done = false;
 static Uint32 elevator_event_until = 0;
 static int event_shake = 0;
+static float stamina = 1.0f;
 
 static void rect(SDL_Renderer *r, int x, int y, int w, int h, int sx, int sy) {
     SDL_Rect q={x+sx,y+sy,w,h}; SDL_RenderFillRect(r,&q);
@@ -130,6 +131,7 @@ int main(int argc,char **argv) {
         if(dt>0.05f)dt=0.05f;
         const Uint8 *keys=SDL_GetKeyboardState(NULL);
         float moveX=0,moveY=0,look=0;
+        bool sprint_requested=(keys[SDL_SCANCODE_LSHIFT]||keys[SDL_SCANCODE_RSHIFT]);
         if(keys[SDL_SCANCODE_A]||keys[SDL_SCANCODE_LEFT])moveX-=1;
         if(keys[SDL_SCANCODE_D]||keys[SDL_SCANCODE_RIGHT])moveX+=1;
         if(keys[SDL_SCANCODE_W]||keys[SDL_SCANCODE_UP])moveY+=1;
@@ -140,9 +142,14 @@ int main(int argc,char **argv) {
             if(abs(lx)>STICK_DEADZONE)moveX=(float)lx/32767.0f;
             if(abs(ly)>STICK_DEADZONE)moveY=-(float)ly/32767.0f;
             if(abs(rx)>STICK_DEADZONE)look+=(float)rx/32767.0f;
+            if(SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_TRIGGERLEFT)>12000)sprint_requested=true;
             if(abs(ry)>STICK_DEADZONE)look_y+=(float)ry/32767.0f*dt*90.0f;
         }
-        player_x+=moveX*dt*1.5f; forward+=moveY*dt*0.8f;
+        float speed_multiplier=1.0f;
+        if(sprint_requested&&(moveX!=0.0f||moveY!=0.0f)&&stamina>0.02f){speed_multiplier=1.65f;stamina-=dt*0.38f;}
+        else stamina+=dt*0.22f;
+        if(stamina>1.0f)stamina=1.0f;if(stamina<0.0f)stamina=0.0f;
+        player_x+=moveX*dt*1.5f*speed_multiplier; forward+=moveY*dt*0.8f*speed_multiplier;
         if(forward>=0.88f&&!elevator_event_done){
             elevator_event_done=true; elevator_event_until=now+1800; event_shake=18;
             trigger_sound(52,650); scare_active=true; scare_until=now+1800;
@@ -164,6 +171,11 @@ int main(int argc,char **argv) {
         int sx=(int)(player_x*140.0f),sy=(int)(look_y-player_x*18.0f);
         if(event_shake>0){sx+=(now%2?event_shake:-event_shake);sy+=(now%3?event_shake/2:-event_shake/2);}
         draw_corridor(ren,sx,sy,forward);
+        /* Minimal stamina HUD: framed bar and fill, visible without extra font glyphs. */
+        SDL_SetRenderDrawColor(ren,35,30,32,255); SDL_Rect stamina_frame={48,52,206,22}; SDL_RenderFillRect(ren,&stamina_frame);
+        SDL_SetRenderDrawColor(ren,125,112,92,255); SDL_RenderDrawRect(ren,&stamina_frame);
+        SDL_SetRenderDrawColor(ren,stamina<0.22f?150:95,stamina<0.22f?25:115,stamina<0.22f?20:90,255);
+        SDL_Rect stamina_fill={52,56,(int)(198.0f*stamina),14}; SDL_RenderFillRect(ren,&stamina_fill);
         if(show_note){
             SDL_Rect note={390,245,500,215};
             SDL_SetRenderDrawColor(ren,18,16,18,240);SDL_RenderFillRect(ren,&note);
