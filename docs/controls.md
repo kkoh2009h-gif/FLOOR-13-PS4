@@ -1,12 +1,20 @@
-# Prototype Controls (target PS4)
+# Prototype Controls (current SDL2 source mapping)
 
-| DualShock 4 | Action |
+| Input | Action |
 |---|---|
+| W / Up | Move forward |
+| S / Down | Move backward |
+| A / Left | Move left |
+| D / Right | Move right |
+| Left Shift / Right Shift | Sprint (uses stamina) |
 | Left stick | Move |
-| Right stick | Look |
-| Cross (X) | Interact |
-| L2 | Sprint (prototype option) |
-| Square | Toggle flashlight |
-| Triangle | Open clue journal |
+| Right stick horizontal | Look/shift view |
+| L2 (left trigger) | Sprint (uses stamina) |
+| Controller A | Start from title / interact with door when close |
+| F / controller X | Toggle flashlight |
+| N / controller Y | Show/hide clue note (when close enough) |
+| Escape / controller B | Exit |
 
-Controls are provisional and must be implemented/tested.
+Keyboard Enter or Space starts from the title screen.
+
+Controls reflect the current prototype source and remain untested on PS4 hardware.
