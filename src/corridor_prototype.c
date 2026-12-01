@@ -47,6 +47,10 @@ static bool maintenance_room_open = false;
 /* Stage 12: distant watcher reacts to light and player attention. */
 static float watcher_distance = 0.92f;
 static bool watcher_visible = false;
+/* Stage 13: emergency chase sequence. */
+static bool chase_active = false;
+static Uint32 chase_until = 0;
+static Uint32 chase_last_pulse = 0;
 
 static void rect(SDL_Renderer *r, int x, int y, int w, int h, int sx, int sy) {
     SDL_Rect q={x+sx,y+sy,w,h}; SDL_RenderFillRect(r,&q);
@@ -156,13 +160,43 @@ int main(int argc,char **argv) {
         else stamina+=dt*0.22f;
         if(stamina>1.0f)stamina=1.0f;if(stamina<0.0f)stamina=0.0f;
         player_x+=moveX*dt*1.5f*speed_multiplier; forward+=moveY*dt*0.8f*speed_multiplier;
-        /* Watcher slowly advances in darkness and backs off under flashlight. */
-        if(!maintenance_room_open){
+        /* Stage 12: Watcher reacts to flashlight. Stage 13: crossing the threshold triggers a chase. */
+        if(!maintenance_room_open&&!chase_active){
             if(!flashlight)watcher_distance-=dt*0.035f;
             else watcher_distance+=dt*0.055f;
-            if(watcher_distance<0.28f)watcher_distance=0.28f;
-            if(watcher_distance>0.98f)watcher_distance=0.98f;
         }
+        if(!chase_active&&!maintenance_room_open&&watcher_distance<=0.32f){
+            chase_active=true;
+            chase_until=now+5200;
+            chase_last_pulse=0;
+            event_shake=12;
+            trigger_sound(72,380);
+        }
+        if(chase_active){
+            if(maintenance_room_open){
+                chase_active=false;
+                chase_until=0;
+                watcher_distance=0.84f;
+                event_shake=0;
+                trigger_sound(180,240);
+            } else {
+                watcher_distance-=dt*0.11f;
+                if(now>=chase_until){
+                    chase_active=false;
+                    scare_active=true;
+                    scare_until=now+1200;
+                    watcher_distance=0.88f;
+                    forward=0.25f;
+                    event_shake=0;
+                    trigger_sound(48,800);
+                } else if(now-chase_last_pulse>=900){
+                    chase_last_pulse=now;
+                    trigger_sound(58,180);
+                }
+            }
+        }
+        if(watcher_distance<0.24f)watcher_distance=0.24f;
+        if(watcher_distance>0.98f)watcher_distance=0.98f;
         watcher_visible=(watcher_distance<0.76f)&&!maintenance_room_open;
         if(forward>=0.88f&&!elevator_event_done){
             elevator_event_done=true; elevator_event_until=now+1800; event_shake=18;
@@ -194,6 +228,16 @@ int main(int argc,char **argv) {
             SDL_Rect body={wx-scale/2,wy+scale/4,scale,scale*2}; SDL_RenderFillRect(ren,&body);
             SDL_Rect armL={wx-scale,wy+scale/3,scale/3,scale*2},armR={wx+scale/2,wy+scale/3,scale/3,scale*2}; SDL_RenderFillRect(ren,&armL);SDL_RenderFillRect(ren,&armR);
             SDL_SetRenderDrawColor(ren,110,0,0,255); SDL_Rect eyes={wx-scale/6,wy-scale/5,scale/3,3};SDL_RenderFillRect(ren,&eyes);
+        }
+        /* Stage 13: pursuit alarm overlay; entering maintenance cancels the chase. */
+        if(chase_active&&!maintenance_room_open){
+            if((now/180)%2==0){
+                SDL_SetRenderDrawColor(ren,65,0,0,55);
+                SDL_Rect chase_flash={0,0,W,H};SDL_RenderFillRect(ren,&chase_flash);
+            }
+            SDL_SetRenderDrawColor(ren,185,18,12,255);
+            bitmap_text(ren,455,82,4,"RUN - HIDE");
+            if((now/120)%2==0){SDL_Rect pulse={0,0,W,H};SDL_SetRenderDrawColor(ren,0,0,0,100);SDL_RenderFillRect(ren,&pulse);}
         }
         /* Stage 11: service door, hazard stripe, flickering lamp. */
         SDL_SetRenderDrawColor(ren,45,38,35,255); SDL_Rect service_door={85+sx/3,300+sy,105,230}; SDL_RenderFillRect(ren,&service_door);
