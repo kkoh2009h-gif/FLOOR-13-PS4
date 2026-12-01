@@ -43,6 +43,7 @@ static bool title_screen = true, elevator_event_done = false;
 static Uint32 elevator_event_until = 0;
 static int event_shake = 0;
 static float stamina = 1.0f;
+static bool maintenance_room_open = false;
 
 static void rect(SDL_Renderer *r, int x, int y, int w, int h, int sx, int sy) {
     SDL_Rect q={x+sx,y+sy,w,h}; SDL_RenderFillRect(r,&q);
@@ -116,6 +117,7 @@ int main(int argc,char **argv) {
                     case SDLK_f:flashlight=!flashlight;trigger_sound(720,65);break;
                     case SDLK_e:if(forward>0.35f){door_open=!door_open;trigger_sound(door_open?160:110,220);if(!door_open){scare_active=true;scare_until=SDL_GetTicks()+450;}}break;
                     case SDLK_n:if(forward>0.55f)show_note=!show_note;break;
+                    case SDLK_q:if(forward>0.45f&&(player_x>0.65f||player_x<-0.65f)){maintenance_room_open=!maintenance_room_open;show_note=false;trigger_sound(maintenance_room_open?180:120,180);}break;
                 }
             }
             if(e.type==SDL_CONTROLLERBUTTONDOWN){
@@ -124,6 +126,7 @@ int main(int argc,char **argv) {
                 if(e.cbutton.button==SDL_CONTROLLER_BUTTON_X){flashlight=!flashlight;trigger_sound(720,65);}
                 if(e.cbutton.button==SDL_CONTROLLER_BUTTON_A&&forward>0.35f){door_open=!door_open;trigger_sound(door_open?160:110,220);if(!door_open){scare_active=true;scare_until=SDL_GetTicks()+450;}}
                 if(e.cbutton.button==SDL_CONTROLLER_BUTTON_Y&&forward>0.55f)show_note=!show_note;
+                if(e.cbutton.button==SDL_CONTROLLER_BUTTON_DPAD_RIGHT&&forward>0.45f&&(player_x>0.65f||player_x<-0.65f)){maintenance_room_open=!maintenance_room_open;show_note=false;trigger_sound(maintenance_room_open?180:120,180);}
             }
         }
         Uint32 now=SDL_GetTicks(); float dt=(float)(now-last)/1000.0f; last=now;
@@ -171,6 +174,20 @@ int main(int argc,char **argv) {
         int sx=(int)(player_x*140.0f),sy=(int)(look_y-player_x*18.0f);
         if(event_shake>0){sx+=(now%2?event_shake:-event_shake);sy+=(now%3?event_shake/2:-event_shake/2);}
         draw_corridor(ren,sx,sy,forward);
+        /* Stage 11: service door, hazard stripe, flickering lamp. */
+        SDL_SetRenderDrawColor(ren,45,38,35,255); SDL_Rect service_door={85+sx/3,300+sy,105,230}; SDL_RenderFillRect(ren,&service_door);
+        SDL_SetRenderDrawColor(ren,95,78,62,255); SDL_RenderDrawRect(ren,&service_door);
+        SDL_SetRenderDrawColor(ren,160,120,55,255); SDL_Rect stripe={service_door.x+8,service_door.y+180,89,9}; SDL_RenderFillRect(ren,&stripe);
+        if((now/170)%7!=0){SDL_SetRenderDrawColor(ren,145,118,70,255);SDL_Rect lamp={service_door.x+34,service_door.y-20,38,10};SDL_RenderFillRect(ren,&lamp);}
+        if(maintenance_room_open){
+            SDL_SetRenderDrawColor(ren,8,8,10,255); SDL_Rect room={100,85,1080,550}; SDL_RenderFillRect(ren,&room);
+            SDL_SetRenderDrawColor(ren,65,58,52,255); SDL_RenderDrawRect(ren,&room);
+            SDL_SetRenderDrawColor(ren,38,34,32,255); SDL_Rect cabinet={180,200,260,310}; SDL_RenderFillRect(ren,&cabinet);
+            SDL_SetRenderDrawColor(ren,100,86,68,255); SDL_RenderDrawRect(ren,&cabinet);
+            SDL_Rect shelf1={190,230,240,10},shelf2={190,340,240,10},shelf3={190,450,240,10}; SDL_RenderFillRect(ren,&shelf1);SDL_RenderFillRect(ren,&shelf2);SDL_RenderFillRect(ren,&shelf3);
+            SDL_SetRenderDrawColor(ren,48,42,40,255); SDL_Rect table={610,360,360,24};SDL_RenderFillRect(ren,&table);SDL_Rect leg1={630,384,14,130},leg2={936,384,14,130};SDL_RenderFillRect(ren,&leg1);SDL_RenderFillRect(ren,&leg2);
+            SDL_SetRenderDrawColor(ren,175,155,125,255); bitmap_text(ren,500,125,4,"MAINTENANCE ROOM"); bitmap_text(ren,500,570,3,"Q TO CLOSE");
+        }
         /* Minimal stamina HUD: framed bar and fill, visible without extra font glyphs. */
         SDL_SetRenderDrawColor(ren,35,30,32,255); SDL_Rect stamina_frame={48,52,206,22}; SDL_RenderFillRect(ren,&stamina_frame);
         SDL_SetRenderDrawColor(ren,125,112,92,255); SDL_RenderDrawRect(ren,&stamina_frame);
