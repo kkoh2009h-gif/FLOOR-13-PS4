@@ -86,7 +86,7 @@ static void draw_title(SDL_Renderer *r) {
     SDL_SetRenderDrawColor(r,210,195,175,255);
     bitmap_text(r,390,220,6,"FLOOR 13");
     bitmap_text(r,400,330,3,"THE FLOOR THAT DOES NOT EXIST");
-    bitmap_text(r,420,435,3,"PRESS A TO BEGIN");
+    bitmap_text(r,420,435,3,"PRESS A TO START");
     SDL_SetRenderDrawColor(r,90,0,0,255); SDL_Rect glow={615,165,50,8}; SDL_RenderFillRect(r,&glow);
 }
 
