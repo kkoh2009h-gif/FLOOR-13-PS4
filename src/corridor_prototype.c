@@ -44,6 +44,9 @@ static Uint32 elevator_event_until = 0;
 static int event_shake = 0;
 static float stamina = 1.0f;
 static bool maintenance_room_open = false;
+/* Stage 12: distant watcher reacts to light and player attention. */
+static float watcher_distance = 0.92f;
+static bool watcher_visible = false;
 
 static void rect(SDL_Renderer *r, int x, int y, int w, int h, int sx, int sy) {
     SDL_Rect q={x+sx,y+sy,w,h}; SDL_RenderFillRect(r,&q);
@@ -153,6 +156,14 @@ int main(int argc,char **argv) {
         else stamina+=dt*0.22f;
         if(stamina>1.0f)stamina=1.0f;if(stamina<0.0f)stamina=0.0f;
         player_x+=moveX*dt*1.5f*speed_multiplier; forward+=moveY*dt*0.8f*speed_multiplier;
+        /* Watcher slowly advances in darkness and backs off under flashlight. */
+        if(!maintenance_room_open){
+            if(!flashlight)watcher_distance-=dt*0.035f;
+            else watcher_distance+=dt*0.055f;
+            if(watcher_distance<0.28f)watcher_distance=0.28f;
+            if(watcher_distance>0.98f)watcher_distance=0.98f;
+        }
+        watcher_visible=(watcher_distance<0.76f)&&!maintenance_room_open;
         if(forward>=0.88f&&!elevator_event_done){
             elevator_event_done=true; elevator_event_until=now+1800; event_shake=18;
             trigger_sound(52,650); scare_active=true; scare_until=now+1800;
@@ -174,6 +185,16 @@ int main(int argc,char **argv) {
         int sx=(int)(player_x*140.0f),sy=(int)(look_y-player_x*18.0f);
         if(event_shake>0){sx+=(now%2?event_shake:-event_shake);sy+=(now%3?event_shake/2:-event_shake/2);}
         draw_corridor(ren,sx,sy,forward);
+        /* Stage 12: watcher silhouette at the vanishing point; size follows its distance. */
+        if(watcher_visible){
+            int scale=(int)((0.78f-watcher_distance)*230.0f)+18;
+            int wx=640+sx/5, wy=270+sy/3;
+            SDL_SetRenderDrawColor(ren,2,2,4,255);
+            SDL_Rect head={wx-scale/3,wy-scale/2,scale*2/3,scale*2/3}; SDL_RenderFillRect(ren,&head);
+            SDL_Rect body={wx-scale/2,wy+scale/4,scale,scale*2}; SDL_RenderFillRect(ren,&body);
+            SDL_Rect armL={wx-scale,wy+scale/3,scale/3,scale*2},armR={wx+scale/2,wy+scale/3,scale/3,scale*2}; SDL_RenderFillRect(ren,&armL);SDL_RenderFillRect(ren,&armR);
+            SDL_SetRenderDrawColor(ren,110,0,0,255); SDL_Rect eyes={wx-scale/6,wy-scale/5,scale/3,3};SDL_RenderFillRect(ren,&eyes);
+        }
         /* Stage 11: service door, hazard stripe, flickering lamp. */
         SDL_SetRenderDrawColor(ren,45,38,35,255); SDL_Rect service_door={85+sx/3,300+sy,105,230}; SDL_RenderFillRect(ren,&service_door);
         SDL_SetRenderDrawColor(ren,95,78,62,255); SDL_RenderDrawRect(ren,&service_door);
