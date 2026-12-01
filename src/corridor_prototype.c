@@ -11,10 +11,33 @@
 #define H 720
 #define STICK_DEADZONE 8000
 
+/* Tiny generated sound effects: no external audio assets needed. */
+static volatile float audio_freq = 0.0f;
+static volatile int audio_samples_left = 0;
+static float audio_phase = 0.0f;
+static void trigger_sound(float frequency, int milliseconds) {
+    audio_freq = frequency;
+    audio_samples_left = (milliseconds * 44100) / 1000;
+}
+static void audio_callback(void *userdata, Uint8 *stream, int len) {
+    (void)userdata;
+    float *out = (float *)stream;
+    int count = len / (int)sizeof(float);
+    for(int i=0;i<count;i++) {
+        if(audio_samples_left>0 && audio_freq>0.0f) {
+            audio_phase += audio_freq / 44100.0f;
+            if(audio_phase>=1.0f) audio_phase-=1.0f;
+            out[i] = (audio_phase < 0.5f ? 0.10f : -0.10f);
+            audio_samples_left--;
+        } else out[i]=0.0f;
+    }
+}
+
 static bool flashlight = true, door_open = false, show_note = false;
 static float player_x = 0.0f, forward = 0.0f, look_y = 0.0f;
 static bool scare_active = false;
 static Uint32 scare_until = 0;
+static float step_accumulator = 0.0f;
 
 static void rect(SDL_Renderer *r, int x, int y, int w, int h, int sx, int sy) {
     SDL_Rect q={x+sx,y+sy,w,h}; SDL_RenderFillRect(r,&q);
@@ -57,6 +80,10 @@ int main(int argc,char **argv) {
     if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER|SDL_INIT_EVENTS)!=0){fprintf(stderr,"SDL init failed: %s\n",SDL_GetError());return 1;}
     SDL_Window *win=SDL_CreateWindow("FLOOR 13 - Corridor Prototype v2",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,W,H,SDL_WINDOW_SHOWN);
     if(!win){SDL_Quit();return 2;}
+    SDL_AudioSpec want={0},have={0};
+    want.freq=44100; want.format=AUDIO_F32SYS; want.channels=1; want.samples=1024; want.callback=audio_callback;
+    SDL_AudioDeviceID audio_device=SDL_OpenAudioDevice(NULL,0,&want,&have,0);
+    if(audio_device) SDL_PauseAudioDevice(audio_device,0);
     SDL_Renderer *ren=SDL_CreateRenderer(win,-1,SDL_RENDERER_ACCELERATED);
     if(!ren)ren=SDL_CreateRenderer(win,-1,SDL_RENDERER_SOFTWARE);
     if(!ren){SDL_DestroyWindow(win);SDL_Quit();return 3;}
@@ -70,15 +97,15 @@ int main(int argc,char **argv) {
             if(e.type==SDL_KEYDOWN&&!e.key.repeat){
                 switch(e.key.keysym.sym){
                     case SDLK_ESCAPE:running=false;break;
-                    case SDLK_f:flashlight=!flashlight;break;
-                    case SDLK_e:if(forward>0.35f){door_open=!door_open;if(!door_open){scare_active=true;scare_until=SDL_GetTicks()+450;}}break;
+                    case SDLK_f:flashlight=!flashlight;trigger_sound(720,65);break;
+                    case SDLK_e:if(forward>0.35f){door_open=!door_open;trigger_sound(door_open?160:110,220);if(!door_open){scare_active=true;scare_until=SDL_GetTicks()+450;}}break;
                     case SDLK_n:if(forward>0.55f)show_note=!show_note;break;
                 }
             }
             if(e.type==SDL_CONTROLLERBUTTONDOWN){
                 if(e.cbutton.button==SDL_CONTROLLER_BUTTON_B)running=false;
-                if(e.cbutton.button==SDL_CONTROLLER_BUTTON_X)flashlight=!flashlight;
-                if(e.cbutton.button==SDL_CONTROLLER_BUTTON_A&&forward>0.35f){door_open=!door_open;if(!door_open){scare_active=true;scare_until=SDL_GetTicks()+450;}}
+                if(e.cbutton.button==SDL_CONTROLLER_BUTTON_X){flashlight=!flashlight;trigger_sound(720,65);}
+                if(e.cbutton.button==SDL_CONTROLLER_BUTTON_A&&forward>0.35f){door_open=!door_open;trigger_sound(door_open?160:110,220);if(!door_open){scare_active=true;scare_until=SDL_GetTicks()+450;}}
                 if(e.cbutton.button==SDL_CONTROLLER_BUTTON_Y&&forward>0.55f)show_note=!show_note;
             }
         }
@@ -99,6 +126,10 @@ int main(int argc,char **argv) {
             if(abs(ry)>STICK_DEADZONE)look_y+=(float)ry/32767.0f*dt*90.0f;
         }
         player_x+=moveX*dt*1.5f; forward+=moveY*dt*0.8f;
+        if(moveX!=0.0f || moveY!=0.0f) {
+            step_accumulator += dt;
+            if(step_accumulator>0.42f){trigger_sound(95,45);step_accumulator=0.0f;}
+        } else step_accumulator=0.0f;
         if(player_x>1.0f)player_x=1.0f;if(player_x<-1.0f)player_x=-1.0f;
         if(forward>1.0f)forward=1.0f;if(forward<0.0f)forward=0.0f;
         look_y+=look*dt*65.0f;
@@ -115,5 +146,5 @@ int main(int argc,char **argv) {
         SDL_RenderPresent(ren);
         if(dt<0.016f)SDL_Delay(1);
     }
-    if(pad)SDL_GameControllerClose(pad);SDL_DestroyRenderer(ren);SDL_DestroyWindow(win);SDL_Quit();return 0;
+    if(pad)SDL_GameControllerClose(pad);if(audio_device)SDL_CloseAudioDevice(audio_device);SDL_DestroyRenderer(ren);SDL_DestroyWindow(win);SDL_Quit();return 0;
 }
