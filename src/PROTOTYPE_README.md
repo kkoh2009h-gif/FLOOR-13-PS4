@@ -1,27 +1,23 @@
-# FLOOR 13 — Corridor Prototype v2
+# FLOOR 13 — Corridor Prototype v3 (Audio)
 
-This version upgrades the corridor mock-up from a static scene to a movement-responsive prototype.
+The SDL2 corridor mock-up now includes procedural audio using SDL's audio callback. No audio files are bundled.
 
 ## Controls
-- W / Up: move forward toward the hallway door
-- S / Down: move backward
-- A / Left and D / Right: move laterally
-- Right stick: camera look (horizontal/vertical)
-- F: flashlight toggle
-- E: door toggle (only when close enough)
-- N: inspect note (only when close enough)
-- Esc: quit
-
-## DualShock mapping
-- Left stick: move
+- W / Up: forward
+- S / Down: backward
+- A / Left, D / Right: strafe
+- Left stick: movement
 - Right stick: look
-- Cross (A): interact with door
-- Square (X): flashlight
-- Triangle (Y): clue/note overlay
-- Circle (B): exit
+- F / Square (X): flashlight
+- E / Cross (A): door interact (requires proximity)
+- N / Triangle (Y): clue overlay (requires proximity)
+- Esc / Circle (B): exit
 
-## Prototype limitations
-Movement is represented by shifting the corridor drawing; it is not a true 3D camera or physics system. The note panel contains placeholder lines rather than readable text. The door interaction is distance-gated and a brief red overlay is used as a simple scare effect. No audio, enemy AI, assets, PS4 build, or PKG is included or verified.
+## Added in v3
+- Generated footsteps while moving (simple square-wave pulse cadence)
+- Flashlight toggle click tone
+- Door open/close low tone
+- Brief red overlay scare effect when closing door
 
-## Build status
-This is SDL2 source. The GitHub Actions workflow is a host-side compile check, not a PS4 build.
+## Limitations
+Audio is intentionally basic synthesized tones, not realistic recorded sound. The scene remains a 2D perspective mock-up with movement represented by drawing shifts and size changes, not a true 3D camera/physics. The clue overlay uses placeholder bars instead of readable text. No PS4 build or PKG is validated yet.
