@@ -28,8 +28,6 @@ jobs:
           docker run --rm -w /workspace -v "$PWD:/workspace" openorbisofficial/toolchain:latest bash -lc '
             echo "=== Toolchain ==="
             clang --version
-            echo "=== Toolchain ==="
-            clang --version
             echo "=== SDL headers ==="
             SDL_HEADER="$(find /workspace/ps4-deps -type f -name SDL.h -print -quit)"
             if [ -z "$SDL_HEADER" ]; then
