@@ -28,6 +28,10 @@ jobs:
           docker run --rm -w /workspace -v "$PWD:/workspace" openorbisofficial/toolchain:latest bash -lc '
             echo "=== Toolchain ==="
             clang --version
+            echo "=== OpenOrbis SDK/tool binaries ==="
+            find / -type f \( -name "orbis-clang" -o -name "orbis-ld" -o -name "clang" -o -name "sce-*" -o -name "pkg" \) -executable -print 2>/dev/null | head -150
+            echo "=== Toolchain environment ==="
+            env | sort | grep -E "ORBIS|SDK|TOOLCHAIN|PATH" || true
             echo "=== SDL headers ==="
             SDL_HEADER="$(find /workspace/ps4-deps -type f -name SDL.h -print -quit)"
             if [ -z "$SDL_HEADER" ]; then
@@ -41,7 +45,10 @@ jobs:
               echo "ERROR: No libSDL2 library found in downloaded SDL2 PS4 archive."
               exit 1
             fi
-            find /workspace/ps4-deps -type f -name 'libSDL2*' -print
+            find /workspace/ps4-deps -type f -name 'libSDL2*' -exec file {} \;
+            echo "=== SDL2 library architecture ==="
+            SDL_LIB="$(find /workspace/ps4-deps -type f -name 'libSDL2.a' -print -quit)"
+            if [ -n "$SDL_LIB" ]; then file "$SDL_LIB"; fi
             echo "=== Project sources ==="
             find /workspace/src -maxdepth 2 -type f -print
             echo "Preflight completed: no package produced."
