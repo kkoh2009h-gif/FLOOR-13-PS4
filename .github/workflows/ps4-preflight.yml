@@ -1,0 +1,37 @@
+name: FLOOR 13 PS4 Toolchain Preflight
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src/**"
+      - ".github/workflows/ps4-preflight.yml"
+
+jobs:
+  preflight:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare SDL2 PS4 port
+        run: |
+          set -eux
+          mkdir -p ps4-deps
+          curl -fL https://github.com/OpenOrbis/SDL-PS4/releases/latest/download/SDL2.tar.gz -o ps4-deps/SDL2.tar.gz
+          tar -tzf ps4-deps/SDL2.tar.gz | head -80
+          tar -xzf ps4-deps/SDL2.tar.gz -C ps4-deps
+
+      - name: OpenOrbis toolchain preflight
+        uses: OpenOrbis/toolchain-action@main
+        with:
+          version: v0.5.1
+          command: |
+            set -eux
+            echo "=== Toolchain ==="
+            clang --version
+            echo "=== SDL2 archive contents ==="
+            find "$GITHUB_WORKSPACE/ps4-deps" -maxdepth 4 -type f | head -100
+            echo "=== PS4 source status ==="
+            find src -maxdepth 2 -type f -print
+            echo "Preflight completed. PKG generation is intentionally not enabled until SDL2 paths and package metadata are validated."
