@@ -1,5 +1,7 @@
-# SDL2 Compile Check Workflow
+# SDL2 Prototype Compile Check Workflow
 
-A GitHub Actions workflow compiles the SDL2 prototype on Ubuntu to catch syntax and missing-header issues.
+The GitHub Actions workflow `.github/workflows/sdl2-source-check.yml` compiles the source on Ubuntu against desktop SDL2 headers.
 
-This is **not a PS4 build**, does not produce a PKG, and does not validate console runtime compatibility. It is a desktop compiler smoke check only.
+This is a **desktop compiler smoke check only**. It is not a PS4 build, does not produce an ELF/SELF or PKG, and does not validate console runtime compatibility.
+
+The PS4 preflight is separate and currently only validates setup steps.
