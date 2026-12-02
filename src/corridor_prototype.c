@@ -107,7 +107,7 @@ static void draw_title(SDL_Renderer *r) {
 
 int main(int argc,char **argv) {
     (void)argc;(void)argv;
-    if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER|SDL_INIT_EVENTS)!=0){fprintf(stderr,"SDL init failed: %s\n",SDL_GetError());return 1;}
+    if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_AUDIO|SDL_INIT_GAMECONTROLLER|SDL_INIT_EVENTS)!=0){fprintf(stderr,"SDL init failed: %s\n",SDL_GetError());return 1;}
     SDL_Window *win=SDL_CreateWindow("FLOOR 13 - Corridor Prototype v2",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,W,H,SDL_WINDOW_SHOWN);
     if(!win){SDL_Quit();return 2;}
     SDL_AudioSpec want={0},have={0};
