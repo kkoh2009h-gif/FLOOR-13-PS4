@@ -49,7 +49,11 @@ jobs:
             find /workspace/ps4-deps -type f -name 'libSDL2*' -print
             echo "=== SDL2 library architecture ==="
             SDL_LIB="$(find /workspace/ps4-deps -type f -name 'libSDL2.a' -print -quit)"
-            if [ -n "$SDL_LIB" ]; then\n              if command -v llvm-ar >/dev/null 2>&1; then llvm-ar t "$SDL_LIB" | head -20;\n              elif command -v ar >/dev/null 2>&1; then ar t "$SDL_LIB" | head -20;\n              else echo "Archive member inspection skipped: ar tools unavailable."; fi\n            fi
+            if [ -n "$SDL_LIB" ]; then
+              if command -v llvm-ar >/dev/null 2>&1; then llvm-ar t "$SDL_LIB" | head -20;
+              elif command -v ar >/dev/null 2>&1; then ar t "$SDL_LIB" | head -20;
+              else echo "Archive member inspection skipped: ar tools unavailable."; fi
+            fi
             echo "=== PS4 cross-compile source smoke test ==="
             clang --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -c \
               -isysroot /lib/OpenOrbisSDK -isystem /lib/OpenOrbisSDK/include \
