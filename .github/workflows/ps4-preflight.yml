@@ -49,6 +49,13 @@ jobs:
             echo "=== SDL2 library architecture ==="
             SDL_LIB="$(find /workspace/ps4-deps -type f -name 'libSDL2.a' -print -quit)"
             if [ -n "$SDL_LIB" ]; then file "$SDL_LIB"; fi
+            echo "=== PS4 cross-compile source smoke test ==="
+            clang --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -c \
+              -isysroot /lib/OpenOrbisSDK -isystem /lib/OpenOrbisSDK/include \
+              -isystem /workspace/ps4-deps/include/SDL2 \
+              /workspace/src/corridor_prototype.c -o /workspace/corridor_prototype.ps4.o
+            file /workspace/corridor_prototype.ps4.o
+            echo "PS4-target object compilation succeeded (link/package not attempted)."
             echo "=== Project sources ==="
             find /workspace/src -maxdepth 2 -type f -print
             echo "Preflight completed: no package produced."
